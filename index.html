@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard v3-1 - Monitoramento PE</title>
+    <title>Dashboard v3-2 - Monitoramento PE</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; color: #333; }
@@ -12,12 +12,11 @@
         .header-dash { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
         .header-dash h1 { color: #003366; margin: 0; font-size: 1.8em; }
         .badge-versao { background: #005A9C; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 0.5em; vertical-align: middle; margin-left: 10px; }
-        
+
         /* BADGE DE VALIDAÇÃO */
         .badge-validacao { display: none; padding: 8px 16px; border-radius: 20px; font-weight: bold; font-size: 0.9em; }
         .badge-validado { display: inline-block; background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
         .badge-pendente { display: inline-block; background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
-
         .btn { padding: 10px 20px; background: #005A9C; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; transition: background 0.3s; }
         .btn:hover { background: #004080; }
         
@@ -25,13 +24,11 @@
         .filtro-group { display: flex; align-items: center; gap: 10px; }
         .filtro-group label { font-weight: bold; color: #003366; }
         .filtro-group select { padding: 8px 15px; border-radius: 5px; border: 1px solid #ccc; font-size: 1em; min-width: 180px; }
-
         .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #ddd; padding-bottom: 10px; flex-wrap: wrap; }
         .tab-btn { background: #e9ecef; border: none; padding: 10px 20px; font-size: 1em; font-weight: bold; color: #555; cursor: pointer; border-radius: 5px 5px 0 0; transition: 0.3s; }
         .tab-btn.active { background: #005A9C; color: white; }
         .tab-content { display: none; }
         .tab-content.active { display: block; }
-
         .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 30px; }
         .card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); text-align: center; border-top: 4px solid #005A9C; }
         .card h3 { margin: 0; font-size: 0.85em; color: #666; text-transform: uppercase; }
@@ -62,11 +59,10 @@
     </style>
 </head>
 <body>
-
 <div class="container">
     <div class="header-dash">
         <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
-            <h1>Painel de Monitoramento <span class="badge-versao">v3-1</span></h1>
+            <h1>Painel de Monitoramento <span class="badge-versao">v3-2</span></h1>
             <span id="badgeValidacao" class="badge-validacao"></span>
         </div>
         <a href="index.html" class="btn">← Voltar ao Formulário</a>
@@ -212,7 +208,6 @@
                 </table>
             </div>
         </div>
-
     </div>
 </div>
 
@@ -220,7 +215,7 @@
     // URL do seu Apps Script (v1-7)
     var URL_GOOGLE = "https://script.google.com/macros/s/AKfycbxYEXyp-QEgzYmiwQ7FdR8M7mpVJ_2rRGUL_J1Aign-mykclYcxxuojzLi7TAIHsA/exec";
     var TOKEN_ACESSO = "PE-RO-2026-A7F3B9E2C4D8F1A5B6E7C8D9A0B1C2D3E4F5A6B7C8D9E0F1A2B3C4D5E6F7A8B9";
-
+    
     var DADOS_BRUTOS = { submissoes: [], resultados: [], projetos: [], mapa: [], validacoes: [] };
     var chartFasesInstance = null;
     var chartProgressoInstance = null;
@@ -233,7 +228,7 @@
                 if (data.result === 'success') {
                     DADOS_BRUTOS = data;
                     preencherFiltros();
-                    preencherSelectProjetosIndividuais();
+                    preencherSelectProjetosIndividuais('TODAS'); // Inicializa com todas
                     aplicarFiltros(); 
                     document.getElementById('loading').style.display = 'none';
                     document.getElementById('dashboard-content').style.display = 'block';
@@ -274,13 +269,17 @@
         });
     }
 
-    function preencherSelectProjetosIndividuais() {
+    // NOVA FUNÇÃO: Preenche o select de projetos com base na unidade selecionada
+    function preencherSelectProjetosIndividuais(unidadeFiltro) {
         var selectProj = document.getElementById('projetoIndividual');
+        selectProj.innerHTML = '<option value="">Selecione...</option>';
         var projetosSet = new Set();
         
         if(DADOS_BRUTOS.projetos) {
             DADOS_BRUTOS.projetos.forEach(p => {
-                if(p[1] && p[3]) projetosSet.add(p[1] + "|" + p[3]);
+                if(unidadeFiltro === 'TODAS' || p[1] === unidadeFiltro) {
+                    if(p[1] && p[3]) projetosSet.add(p[1] + "|" + p[3]);
+                }
             });
         }
         
@@ -296,6 +295,10 @@
     function aplicarFiltros() {
         var unidade = document.getElementById('filtroUnidade').value;
         var periodo = document.getElementById('filtroPeriodo').value;
+        
+        // Atualiza o select de projetos individuais com base na unidade
+        preencherSelectProjetosIndividuais(unidade);
+
         processarDados(unidade, periodo);
     }
 
@@ -331,14 +334,10 @@
         } catch(e) { return String(isoStr).substring(0, 10); }
     }
 
-    // =================================================================
-    // VERIFICAÇÃO DE VALIDAÇÃO
-    // =================================================================
     function verificarValidacao(unidadeFiltro, periodoFiltro) {
         var submissoes = DADOS_BRUTOS.submissoes || [];
         var badge = document.getElementById('badgeValidacao');
         
-        // Filtra submissões da unidade e período selecionados
         var filtradas = submissoes.filter(function(s) {
             if (unidadeFiltro !== 'TODAS' && s[2] !== unidadeFiltro) return false;
             if (periodoFiltro !== 'TODOS' && s[5] !== periodoFiltro) return false;
@@ -351,9 +350,7 @@
             return;
         }
 
-        // Verifica se todas estão validadas (coluna 8 = validado)
         var todasValidadas = filtradas.every(function(s) { return s[8] === 'Sim'; });
-
         badge.style.display = 'inline-block';
         if (todasValidadas) {
             badge.className = 'badge-validacao badge-validado';
@@ -372,10 +369,8 @@
         var modoResultado = document.getElementById('modoResultado').value;
         var modoRecurso = document.getElementById('modoRecurso').value;
 
-        // 1. Atualiza o Badge de Validação
         verificarValidacao(unidadeFiltro, periodoFiltro);
 
-        // 2. Filtrar Base
         var projetosFiltrados = projetos;
         var resultadosFiltrados = resultados;
         var mapasFiltrados = mapas;
@@ -393,7 +388,8 @@
         // --- RESULTADOS ---
         var agrupadoResultados = {};
         resultadosFiltrados.forEach(r => {
-            var chave = r[1] + "|" + r[4];
+            // CORREÇÃO SESAU: Usa o nome do resultado como parte da chave para separar indicadores idênticos de resultados diferentes
+            var chave = r[1] + "|" + r[3] + "|" + r[4]; 
             if (!agrupadoResultados[chave]) {
                 agrupadoResultados[chave] = { unidade: r[1], resultado: r[3], indicador: r[4], meta2027: r[5], valores: [] };
             }
@@ -446,10 +442,8 @@
         for (var key in agrupadoProjetos) {
             var historico = agrupadoProjetos[key];
             historico.sort((a, b) => String(a[0]).localeCompare(String(b[0]))); 
-            
             var ultimoProjeto = historico[historico.length - 1];
             
-            // Índices v1-7: 11 = recurso_previsto, 12 = recurso_executado
             var somaExec = 0;
             if (modoRecurso === 'QUADRIMESTRE') {
                 var ultimoId = ultimoProjeto[0];
@@ -458,14 +452,25 @@
                 historico.forEach(h => { somaExec += parseCurrency(h[12]); });
             }
 
+            var pct = parseProgresso(ultimoProjeto[7]);
+            var fase = ultimoProjeto[4] || 'inicial';
+
+            // CORREÇÃO FASE MANUAL: Se o projeto for manual, infere a fase com base na %
+            if (ultimoProjeto[8] === 'Sim') {
+                if (pct === 100) fase = 'concluido';
+                else if (pct >= 76) fase = 'final';
+                else if (pct >= 26) fase = 'intermediaria';
+                else fase = 'inicial';
+            }
+
             listaProjetos.push({
                 unidade: ultimoProjeto[1],
                 projeto: ultimoProjeto[3],
-                fase: ultimoProjeto[4] || 'inicial',
-                progresso: parseProgresso(ultimoProjeto[7]),
+                fase: fase,
+                progresso: pct,
                 recPrev: ultimoProjeto[11],
                 recExec: somaExec,
-                dificuldade: ultimoProjeto[13], // índice 13 na v1-7
+                dificuldade: ultimoProjeto[13],
                 ultimaAtt: ultimoProjeto[0].split('_')[1] ? new Date(parseInt(ultimoProjeto[0].split('_')[1])).toISOString() : new Date().toISOString()
             });
         }
@@ -479,7 +484,6 @@
         var fasesCount = { inicial: 0, intermediaria: 0, final: 0, concluido: 0 };
         var tbodyProj = document.querySelector('#tabelaProjetos tbody');
         tbodyProj.innerHTML = '';
-
         if (listaProjetos.length === 0) {
             tbodyProj.innerHTML = '<tr><td colspan="8" class="empty-state">Nenhum projeto encontrado.</td></tr>';
         } else {
@@ -524,7 +528,6 @@
         var labels = [];
         var dataPct = [];
         var cores = [];
-
         listaProjetos.forEach(p => {
             labels.push(p.projeto.substring(0, 25) + '...');
             dataPct.push(p.progresso);
@@ -571,7 +574,6 @@
         });
 
         if (chartIndividualInstance) chartIndividualInstance.destroy();
-
         var ctxIndividual = document.getElementById('chartIndividual').getContext('2d');
         chartIndividualInstance = new Chart(ctxIndividual, {
             type: 'line',
